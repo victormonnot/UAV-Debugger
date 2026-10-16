@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -66,7 +67,16 @@ def main(argv: list[str] | None = None) -> int:
             ),
         },
     }
-    print(json.dumps(summary, indent=2))
+    try:
+        print(json.dumps(summary, indent=2))
+        # Flush small summaries here so a closed reader is handled before exit.
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # Python flushes stdout again at shutdown. Discard any buffered remainder
+        # to avoid another error after a consumer such as head has closed the pipe.
+        with open(os.devnull, "wb") as discarded_output:
+            os.dup2(discarded_output.fileno(), sys.stdout.fileno())
+        return 1
     return 0 if result.traversal == "complete" and result.opaque_count == 0 else 1
 
 

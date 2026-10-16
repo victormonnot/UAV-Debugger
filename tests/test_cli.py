@@ -2,9 +2,12 @@
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "telemetry-gap.tlog"
 
@@ -120,6 +123,30 @@ def test_repeated_logging_time_keeps_successful_decoding(tmp_path: Path):
     assert summary["traversal"] == "complete"
     assert summary["decoded_count"] == 2
     assert summary["issues"]
+
+
+@pytest.mark.parametrize("record_count", [1, 1000], ids=["buffered-summary", "large-summary"])
+def test_closed_output_pipe_exits_without_traceback(tmp_path: Path, record_count: int):
+    recording = tmp_path / "repeated.tlog"
+    recording.write_bytes(FIXTURE.read_bytes()[:25] * record_count)
+    read_fd, write_fd = os.pipe()
+    # Close the reader before launch so even a small buffered summary encounters
+    # a broken pipe. This avoids depending on subprocess scheduling or head.
+    os.close(read_fd)
+    try:
+        process = subprocess.run(
+            [sys.executable, "-m", "uav_debugger", str(recording)],
+            stdout=write_fd,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+    finally:
+        os.close(write_fd)
+
+    assert process.returncode == 1, process.stderr
+    assert process.stderr == ""
 
 
 def test_missing_recording_has_useful_error_without_traceback(tmp_path: Path):

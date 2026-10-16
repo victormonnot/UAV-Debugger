@@ -164,8 +164,12 @@ payloads are available through the API, not included in the summary.
 | Exit code | Meaning |
 | --- | --- |
 | `0` | Traversal is complete and all accepted records were decoded; clock warnings may still be present. |
-| `1` | Traversal stopped, the input was empty, or opaque records remain. Inspect the JSON outcome and issues. |
+| `1` | Traversal stopped, the input was empty, opaque records remain, or the output pipe closed early. |
 | `2` | Invalid CLI usage, file access failure, non-regular input or size-limit rejection. An explanatory error is written to stderr without a JSON summary. |
+
+Inspect the JSON outcome and issues when an import returns `1`. If a pipe consumer
+such as `head` closes early, the CLI exits with `1` without a traceback; the
+consumer may receive only part of the summary.
 
 ## Capacity and verification
 
