@@ -67,6 +67,7 @@
     state.focused = false;
     document.body.classList.remove("is-focused");
     $("focus-chart").setAttribute("aria-pressed", "false");
+    $("focus-chart").dataset.tip = "Focus chart";
   }
   function hideErrors() {
     ["error", "filter-error", "gap-error", "issues-error", "messages-error", "inspector-error", "report-error", "run-error", "catalog-error"].forEach(id => { $(id).hidden = true; });
@@ -760,6 +761,7 @@
     state.focused = !state.focused;
     document.body.classList.toggle("is-focused", state.focused);
     $("focus-chart").setAttribute("aria-pressed", String(state.focused));
+    $("focus-chart").dataset.tip = state.focused ? "Exit chart focus (Esc)" : "Focus chart";
     renderPlot();
   });
   $("open-recording").addEventListener("click", () => $("recording-file").click());
@@ -902,7 +904,14 @@
     button.addEventListener("click", hideTooltip);
   });
   addEventListener("scroll", hideTooltip, true);
-  addEventListener("keydown", event => { if (event.key === "Escape") hideTooltip(); });
+  addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    hideTooltip();
+    if (event.defaultPrevented || workspace !== "analyze" || !state.focused || $("workspace-dialog").open) return;
+    event.preventDefault();
+    exitFocus();
+    renderPlot();
+  });
   if (globalThis.lucide) lucide.createIcons();
   renderRecording(true);
   if (new URLSearchParams(location.search).get("example") === "1") openInput({ kind: "example" });

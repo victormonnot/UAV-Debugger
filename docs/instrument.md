@@ -191,6 +191,11 @@ Clicking an attitude marker inspects its original record and selects its message
 page while leaving the chart visible. Activity bins and unobserved gaps do not
 identify an individual record and cannot select one for inspection.
 
+**Focus chart** expands the central view and hides the filter and evidence
+panels. Choose it again or press **Escape** to restore the panels. This keeps
+the chart zoom, visible series, applied filters and pending edits unchanged.
+If the Classic interface dialog is open, Escape closes that dialog first.
+
 ## Inspect messages
 
 **Messages** shows at most **100 selected records per page**, in original file

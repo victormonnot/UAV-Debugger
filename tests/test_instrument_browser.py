@@ -500,6 +500,70 @@ def test_chart_controls_change_the_view_without_changing_the_recording(instrumen
     expect(page.locator("#source-filter")).to_be_visible()
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_escape_exits_chart_focus_without_changing_analysis(instrument_page, theme):
+    page, expect = instrument_page
+    page.locator("#theme-select").select_option(theme)
+    selected_attitude(page, expect)
+    focus = page.locator("#focus-chart")
+    focus.focus()
+    page.keyboard.press("Enter")
+    expect(focus).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#source-filter")).to_be_hidden()
+    page.locator("#line-gap").fill("5")
+    roll = page.locator('[data-series="0"]')
+    roll.focus()
+    page.keyboard.press("Space")
+    page.wait_for_function("document.querySelector('#attitude-plot').data[0].visible === false")
+    page.evaluate(
+        "() => Plotly.relayout(document.querySelector('#attitude-plot'), "
+        "{'xaxis3.range': [2, 4], 'xaxis3.autorange': false})"
+    )
+
+    page.keyboard.press("Escape")
+
+    expect(focus).to_have_attribute("aria-pressed", "false")
+    expect(page.locator("#source-filter")).to_be_visible()
+    expect(roll).to_be_focused()
+    expect(roll).to_have_attribute("aria-pressed", "false")
+    expect(page.locator("#selected-count")).to_have_text("2")
+    expect(page.locator("#applied-range")).to_have_text("1 to 5 s")
+    expect(page.locator("#line-gap")).to_have_value("5")
+    expect(page.locator("#applied-gap")).to_have_text("Applied: 1 s")
+    page.wait_for_function(
+        """() => {
+            const plot = document.querySelector('#attitude-plot');
+            return plot.layout.height === plot.clientHeight &&
+                plot._fullLayout.width === plot.clientWidth;
+        }"""
+    )
+    assert page.locator("#attitude-plot").evaluate("plot => plot.layout.xaxis3.range") == [2, 4]
+
+
+def test_escape_keeps_chart_focus_while_closing_dialog_or_in_experiment(instrument_page):
+    page, expect = instrument_page
+    selected_attitude(page, expect)
+    focus = page.locator("#focus-chart")
+    focus.click()
+    page.locator("#full-workspace").click()
+    expect(page.locator("#workspace-dialog")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#workspace-dialog")).to_be_hidden()
+    expect(focus).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#full-workspace")).to_be_focused()
+
+    page.locator("#experiment-button").click()
+    page.keyboard.press("Escape")
+    expect(focus).to_have_attribute("aria-pressed", "true")
+    page.locator("#analyze-button").click()
+    expect(page.locator("#source-filter")).to_be_hidden()
+    focus.focus()
+    page.keyboard.press("Escape")
+    expect(focus).to_have_attribute("aria-pressed", "false")
+    expect(page.locator("#source-filter")).to_be_visible()
+    expect(focus).to_be_focused()
+
+
 def test_experiment_mode_is_explicit_and_does_not_execute(instrument_page):
     page, expect = instrument_page
     api_requests = []
